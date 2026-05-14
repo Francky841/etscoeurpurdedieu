@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETS LE CŒUR PUR DE DIEU - V7 Live</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+  
+  * {
+    font-family: 'Poppins', sans-serif;
+  }
+  
+  .glass {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+  
+  .gradient-bg {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  }
+  
+  .gradient-card {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  }
+  
+  .gradient-green {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  }
+  
+  .gradient-orange {
+    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+  }
+  
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-in-out;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .animate-pulse-slow {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  
+  .room-available {
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3);
+  }
+  
+  .room-occupied {
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3);
+  }
+  
+  .toast {
+    animation: slideInRight 0.3s ease-out;
+  }
+  
+  @keyframes slideInRight {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  
+  .badge-notif {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    background: #ef4444;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+  }
+  
+  .sync-indicator {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    z-index: 50;
+    transition: all 0.3s;
+  }
+  
+  .hidden-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .hidden-scroll {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+</style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+<!-- Firebase Config Instructions:
+  POUR UTILISER VOTRE PROPRE BASE FIREBASE GRATUITE:
+  1. Allez sur https://console.firebase.google.com
+  2. Créez un nouveau projet
+  3. Activez Realtime Database: Build > Realtime Database > Créer une base en mode test
+  4. Dans Paramètres du projet > Général > Vos applications > Web > Enregistrer l'app
+  5. Copiez la config firebaseConfig et remplacez la variable ci-dessous ligne 420
+  6. Règles de sécurité Realtime Database pour démo:
+     {
+       "rules": {
+         ".read": true,
+         ".write": true
+       }
+     }
+  ATTENTION: En production, sécurisez avec l'authentification Firebase!
+-->
+
+<!-- Connection Status -->
+<div id="connectionStatus" class="fixed top-4 right-4 z-50 px-4 py-2 rounded-full text-sm font-semibold shadow-lg flex items-center gap-2 glass text-white">
+  <span class="w-2 h-2 rounded-full bg-orange-400 animate-pulse-slow"></span>
+  <span>Connexion...</span>
+</div>
+
+<!-- Sync Indicator -->
+<div id="syncIndicator" class="sync-indicator hidden">
+  <div class="glass px-4 py-2 rounded-full text-white text-sm flex items-center gap-2">
+    <i class="fas fa-sync fa-spin"></i>
+    <span>Synchronisation...</span>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="fixed top-20 right-4 z-50 space-y-2"></div>
+
+<!-- Login Modal -->
+<div id="loginModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 animate-fade-in">
+    <div class="text-center mb-6">
+      <div class="w-16 h-16 gradient-bg rounded-full mx-auto mb-4 flex items-center justify-center">
+        <i class="fas fa-lock text-white text-2xl"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-gray-800">Connexion Sécurisée</h2>
+      <p class="text-gray-500 text-sm mt-2">Accès réservé au personnel</p>
+    </div>
+    <form id="loginForm" class="space-y-4">
+      <div>
+        <label class="text-sm font-medium text-gray-700 mb-2 block">Identifiant</label>
+        <input type="text" id="loginUsername" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Nom d'utilisateur">
+      </div>
+      <div>
+        <label class="text-sm font-medium text-gray-700 mb-2 block">Mot de passe</label>
+        <input type="password" id="loginPassword" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="••••••••">
+      </div>
+      <button type="submit" class="w-full gradient-bg text-white py-3 rounded-xl font-semibold hover:opacity-90 transition">
+        Se connecter
+      </button>
+      <button type="button" onclick="closeLoginModal()" class="w-full bg-gray-100 text-gray-700 py-3 rounded-xl font-semibold hover:bg-gray-200 transition">
+        Annuler
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="gradient-bg text-white shadow-xl sticky top-0 z-40">
+  <div class="container mx-auto px-4 py-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+          <i class="fas fa-hotel text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold">ETS LE CŒUR PUR DE DIEU</h1>
+          <p class="text-xs text-white/80">OUASSA PEHUNCO - VONS de la SONEB</p>
+        </div>
+      <div class="flex items-center gap-3">
+        <button id="userMenuBtn" onclick="openLoginModal()" class="glass px-4 py-2 rounded-xl hover:bg-white/20 transition flex items-center gap-2">
+          <i class="fas fa-user-circle"></i>
+          <span class="hidden md:inline text-sm">Connexion</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Navigation -->
+  <div class="bg-black/10 border-t border-white/10">
+    <div class="container mx-auto px-4">
+      <div class="flex gap-2 overflow-x-auto hidden-scroll py-3">
+        <button onclick="showPage('client')" class="nav-btn px-5 py-2 rounded-lg bg-white/20 hover:bg-white/30 transition whitespace-nowrap text-sm font-medium">
+          <i class="fas fa-home mr-2"></i>Client
+        </button>
+        <button onclick="showPage('dashboard')" id="dashboardNavBtn" class="nav-btn px-5 py-2 rounded-lg hover:bg-white/20 transition whitespace-nowrap text-sm font-medium hidden relative">
+          <i class="fas fa-chart-line mr-2"></i>Tableau de bord
+          <span id="dashboardBadge" class="badge-notif hidden">0</span>
+        </button>
+        <button onclick="showPage('chambres')" id="chambresNavBtn" class="nav-btn px-5 py-2 rounded-lg hover:bg-white/20 transition whitespace-nowrap text-sm font-medium hidden">
+          <i class="fas fa-bed mr-2"></i>Chambres
+        </button>
+        <button onclick="showPage('plats')" id="platsNavBtn" class="nav-btn px-5 py-2 rounded-lg hover:bg-white/20 transition whitespace-nowrap text-sm font-medium hidden">
+          <i class="fas fa-utensils mr-2"></i>Plats
+        </button>
+        <button onclick="showPage('biens')" id="biensNavBtn" class="nav-btn px-5 py-2 rounded-lg hover:bg-white/20 transition whitespace-nowrap text-sm font-medium hidden">
+          <i class="fas fa-building mr-2"></i>Biens Immo
+        </button>
+        <button onclick="showPage('users')" id="usersNavBtn" class="nav-btn px-5 py-2 rounded-lg hover:bg-white/20 transition whitespace-nowrap text-sm font-medium hidden">
+          <i class="fas fa-users-cog mr-2"></i>Utilisateurs
+        </button>
+        <button onclick="logout()" id="logoutBtn" class="nav-btn px-5 py-2 rounded-lg bg-red-500/30 hover:bg-red-500/50 transition whitespace-nowrap text-sm font-medium hidden">
+          <i class="fas fa-sign-out-alt mr-2"></i>Déconnexion
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Main Content -->
+<main class="container mx-auto px-4 py-8">
+
+  <!-- PAGE CLIENT -->
+  <div id="clientPage" class="page">
+    <div class="max-w-6xl mx-auto">
+      
+      <!-- Hero Section -->
+      <div class="gradient-card rounded-3xl p-8 md:p-12 text-white mb-8 shadow-2xl">
+        <h2 class="text-3xl md:text-4xl font-bold mb-4">Bienvenue chez ETS LE CŒUR PUR DE DIEU</h2>
+        <p class="text-lg opacity-90 mb-6">Votre confort, notre priorité - OUASSA PEHUNCO, VONS de la SONEB</p>
+        <div class="flex flex-wrap gap-4">
+          <div class="glass px-4 py-2 rounded-xl">
+            <i class="fas fa-bed mr-2"></i>Chambres: 5 000 FCFA
+          </div>
+          <div class="glass px-4 py-2 rounded-xl">
+            <i class="fas fa-utensils mr-2"></i>Restauration
+          </div>
+          <div class="glass px-4 py-2 rounded-xl">
+            <i class="fas fa-phone mr-2"></i>WhatsApp: 0165669404
+          </div>
+        </div>
+      </div>
+
+      <!-- Chambres Disponibles -->
+      <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8">
+        <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
+          <i class="fas fa-bed text-purple-600"></i>
+          Chambres Disponibles
+        </h3>
+        <div id="chambresClientList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="text-center py-8 text-gray-400 col-span-full">
+            <i class="fas fa-spinner fa-spin text-3xl mb-3"></i>
+            <p>Chargement des chambres...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulaire Réservation -->
+      <div id="reservationForm" class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8 hidden">
+        <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
+          <i class="fas fa-calendar-check text-green-600"></i>
+          Réserver une Chambre
+        </h3>
+        <form id="reservationFormClient" class="space-y-4">
+          <input type="hidden" id="selectedChambreId">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Chambre sélectionnée</label>
+              <input type="text" id="selectedChambreName" readonly class="w-full px-4 py-3 bg-gray-100 border border-gray-300 rounded-xl">
+            </div>
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Prix</label>
+              <input type="text" id="selectedChambrePrix" readonly class="w-full px-4 py-3 bg-gray-100 border border-gray-300 rounded-xl">
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Nom complet *</label>
+              <input type="text" id="clientNom" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Téléphone *</label>
+              <input type="tel" id="clientTel" required placeholder="+229..." class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Date d'arrivée *</label>
+              <input type="date" id="dateArrivee" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Nombre de nuits *</label>
+              <input type="number" id="nbNuits" min="1" value="1" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+          </div>
+          
+          <!-- Mobile Money -->
+          <div class="bg-gradient-to-r from-green-50 to-blue-50 rounded-xl p-6 border border-green-200">
+            <h4 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+              <i class="fas fa-mobile-alt text-green-600"></i>
+              Paiement Mobile Money
+            </h4>
+            <div class="grid md:grid-cols-3 gap-4 text-sm">
+              <div class="bg-white rounded-lg p-3">
+                <p class="font-semibold text-gray-700">MTN Mobile Money</p>
+                <p class="text-green-600 font-mono">+2290197741998</p>
+              </div>
+              <div class="bg-white rounded-lg p-3">
+                <p class="font-semibold text-gray-700">Moov Money</p>
+                <p class="text-blue-600 font-mono">+2290165669404</p>
+              </div>
+              <div class="bg-white rounded-lg p-3">
+                <p class="font-semibold text-gray-700">Celtiis Money</p>
+                <p class="text-orange-600 font-mono">+2290140297442</p>
+              </div>
+            <p class="text-xs text-gray-600 mt-3">
+              <i class="fas fa-info-circle mr-1"></i>
+              Effectuez le paiement et mentionnez la référence dans le champ ci-dessous
+            </p>
+          </div>
+          
+          <div>
+            <label class="text-sm font-medium text-gray-700 mb-2 block">Référence de paiement Mobile Money *</label>
+            <input type="text" id="refPaiement" required placeholder="Ex: TXN123456789" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+          </div>
+          
+          <button type="submit" class="w-full gradient-bg text-white py-4 rounded-xl font-semibold hover:opacity-90 transition flex items-center justify-center gap-2">
+            <i class="fas fa-check-circle"></i>
+            Confirmer la Réservation
+          </button>
+        </form>
+      </div>
+
+      <!-- Plats Disponibles -->
+      <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8">
+        <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
+          <i class="fas fa-utensils text-orange-600"></i>
+          Notre Menu
+        </h3>
+        <div id="platsClientList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="text-center py-8 text-gray-400 col-span-full">
+            <i class="fas fa-spinner fa-spin text-3xl mb-3"></i>
+            <p>Chargement du menu...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Biens Immobiliers -->
+      <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+        <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-3">
+          <i class="fas fa-building text-blue-600"></i>
+          Biens Immobiliers Disponibles
+        </h3>
+        <div id="biensClientList" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="text-center py-8 text-gray-400 col-span-full">
+            <i class="fas fa-spinner fa-spin text-3xl mb-3"></i>
+            <p>Chargement des biens...</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PAGE DASHBOARD -->
+  <div id="dashboardPage" class="page hidden">
+    <div class="max-w-7xl mx-auto">
+      <h2 class="text-3xl font-bold text-gray-800 mb-8 flex items-center gap-3">
+        <i class="fas fa-chart-line text-purple-600"></i>
+        Tableau de Bord Live
+      </h2>
+      
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="gradient-green rounded-2xl p-6 text-white shadow-lg">
+          <div class="flex items-center justify-between mb-4">
+            <i class="fas fa-bed text-3xl opacity-80"></i>
+            <span id="chambresOccupees" class="text-4xl font-bold">0/6</span>
+          </div>
+          <p class="text-sm opacity-90">Chambres Occupées</p>
+        </div>
+        
+        <div class="gradient-card rounded-2xl p-6 text-white shadow-lg">
+          <div class="flex items-center justify-between mb-4">
+            <i class="fas fa-money-bill-wave text-3xl opacity-80"></i>
+            <span id="caJour" class="text-4xl font-bold">0</span>
+          </div>
+          <p class="text-sm opacity-90">CA du Jour (FCFA)</p>
+        </div>
+        
+        <div class="gradient-orange rounded-2xl p-6 text-white shadow-lg">
+          <div class="flex items-center justify-between mb-4">
+            <i class="fas fa-calendar-check text-3xl opacity-80"></i>
+            <span id="reservationsAujourdhui" class="text-4xl font-bold">0</span>
+          </div>
+          <p class="text-sm opacity-90">Réservations Aujourd'hui</p>
+        </div>
+        
+        <div class="gradient-bg rounded-2xl p-6 text-white shadow-lg">
+          <div class="flex items-center justify-between mb-4">
+            <i class="fas fa-shopping-cart text-3xl opacity-80"></i>
+            <span id="commandesEnCours" class="text-4xl font-bold">0</span>
+          </div>
+          <p class="text-sm opacity-90">Commandes En Cours</p>
+        </div>
+      </div>
+
+      <!-- Réservations Récentes -->
+      <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8">
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-xl font-bold text-gray-800 flex items-center gap-3">
+            <i class="fas fa-list text-purple-600"></i>
+            Réservations Récentes
+          </h3>
+          <button onclick="markAllReservationsRead()" class="text-sm text-purple-600 hover:text-purple-800 font-medium">
+            <i class="fas fa-check-double mr-1"></i>Tout marquer comme lu
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-gray-50 border-b">
+              <tr>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Client</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Chambre</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Arrivée</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Nuits</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Montant</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Statut</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Action</th>
+              </tr>
+            </thead>
+            <tbody id="reservationsTableBody">
+              <tr>
+                <td colspan="7" class="text-center py-8 text-gray-400">
+                  <i class="fas fa-spinner fa-spin mr-2"></i>Chargement...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Commandes Récentes -->
+      <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-xl font-bold text-gray-800 flex items-center gap-3">
+            <i class="fas fa-utensils text-orange-600"></i>
+            Commandes Récentes
+          </h3>
+          <button onclick="markAllCommandesRead()" class="text-sm text-orange-600 hover:text-orange-800 font-medium">
+            <i class="fas fa-check-double mr-1"></i>Tout marquer comme lu
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-gray-50 border-b">
+              <tr>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Client</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Plat</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Quantité</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Montant</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Statut</th>
+                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Action</th>
+              </tr>
+            </thead>
+            <tbody id="commandesTableBody">
+              <tr>
+                <td colspan="6" class="text-center py-8 text-gray-400">
+                  <i class="fas fa-spinner fa-spin mr-2"></i>Chargement...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE GESTION CHAMBRES -->
+  <div id="chambresPage" class="page hidden">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex items-center justify-between mb-8">
+        <h2 class="text-3xl font-bold text-gray-800 flex items-center gap-3">
+          <i class="fas fa-bed text-purple-600"></i>
+          Gestion des Chambres
+        </h2>
+        <button onclick="showAddChambreForm()" class="gradient-bg text-white px-6 py-3 rounded-xl font-semibold hover:opacity-90 transition">
+          <i class="fas fa-plus mr-2"></i>Ajouter
+        </button>
+      </div>
+
+      <!-- Form Ajout/Edition -->
+      <div id="chambreFormDiv" class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8 hidden">
+        <h3 class="text-xl font-bold text-gray-800 mb-6" id="chambreFormTitle">Ajouter une Chambre</h3>
+        <form id="chambreForm" class="space-y-4">
+          <input type="hidden" id="chambreId">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Numéro *</label>
+              <input type="text" id="chambreNumero" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Prix (FCFA) *</label>
+              <input type="number" id="chambrePrix" value="5000" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+          </div>
+          <div>
+            <label class="text-sm font-medium text-gray-700 mb-2 block">Description</label>
+            <textarea id="chambreDescription" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"></textarea>
+          </div>
+          <div class="flex gap-3">
+            <button type="submit" class="gradient-bg text-white px-6 py-3 rounded-xl font-semibold hover:opacity-90 transition">
+              <i class="fas fa-save mr-2"></i>Enregistrer
+            </button>
+            <button type="button" onclick="hideChambreForm()" class="bg-gray-200 text-gray-700 px-6 py-3 rounded-xl font-semibold hover:bg-gray-300 transition">
+              Annuler
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Liste Chambres -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="chambresAdminList">
+        <div class="text-center py-8 text-gray-400 col-span-full">
+          <i class="fas fa-spinner fa-spin text-3xl mb-3"></i>
+          <p>Chargement...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE GESTION PLATS -->
+  <div id="platsPage" class="page hidden">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex items-center justify-between mb-8">
+        <h2 class="text-3xl font-bold text-gray-800 flex items-center gap-3">
+          <i class="fas fa-utensils text-orange-600"></i>
+          Gestion du Menu
+        </h2>
+        <button onclick="showAddPlatForm()" class="gradient-bg text-white px-6 py-3 rounded-xl font-semibold hover:opacity-90 transition">
+          <i class="fas fa-plus mr-2"></i>Ajouter
+        </button>
+      </div>
+
+      <!-- Form Ajout/Edition -->
+      <div id="platFormDiv" class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8 hidden">
+        <h3 class="text-xl font-bold text-gray-800 mb-6" id="platFormTitle">Ajouter un Plat</h3>
+        <form id="platForm" class="space-y-4">
+          <input type="hidden" id="platId">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Nom du plat *</label>
+              <input type="text" id="platNom" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Prix (FCFA) *</label>
+              <input type="number" id="platPrix" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+          <div>
+            <label class="text-sm font-medium text-gray-700 mb-2 block">Description</label>
+            <textarea id="platDescription" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"></textarea>
+          </div>
+          <div>
+            <label class="text-sm font-medium text-gray-700 mb-2 block">Catégorie</label>
+            <select id="platCategorie" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+              <option value="Plat principal">Plat principal</option>
+              <option value="Entrée">Entrée</option>
+              <option value="Dessert">Dessert</option>
+              <option value="Boisson">Boisson</option>
+            </select>
+          </div>
+          <div class="flex gap-3">
+            <button type="submit" class="gradient-bg text-white px-6 py-3 rounded-xl font-semibold hover:opacity-90 transition">
+              <i class="fas fa-save mr-2"></i>Enregistrer
+            </button>
+            <button type="button" onclick="hidePlatForm()" class="bg-gray-200 text-gray-700 px-6 py-3 rounded-xl font-semibold hover:bg-gray-300 transition">
+              Annuler
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Liste Plats -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="platsAdminList">
+        <div class="text-center py-8 text-gray-400 col-span-full">
+          <i class="fas fa-spinner fa-spin text-3xl mb-3"></i>
+          <p>Chargement...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE GESTION BIENS -->
+  <div id="biensPage" class="page hidden">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex items-center justify-between mb-8">
+        <h2 class="text-3xl font-bold text-gray-800 flex items-center gap-3">
+          <i class="fas fa-building text-blue-600"></i>
+          Biens Immobiliers
+        </h2>
+        <button onclick="showAddBienForm()" class="gradient-bg text-white px-6 py-3 rounded-xl font-semibold hover:opacity-90 transition">
+          <i class="fas fa-plus mr-2"></i>Ajouter
+        </button>
+      </div>
+
+      <!-- Form Ajout/Edition -->
+      <div id="bienFormDiv" class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8 hidden">
+        <h3 class="text-xl font-bold text-gray-800 mb-6" id="bienFormTitle">Ajouter un Bien</h3>
+        <form id="bienForm" class="space-y-4">
+          <input type="hidden" id="bienId">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Titre *</label>
+              <input type="text" id="bienTitre" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Type *</label>
+              <select id="bienType" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+                <option value="Maison">Maison</option>
+                <option value="Appartement">Appartement</option>
+                <option value="Terrain">Terrain</option>
+                <option value="Bureau">Bureau</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Prix (FCFA) *</label>
+              <input type="number" id="bienPrix" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+              <label class="text-sm font-medium text-gray-700 mb-2 block">Localisation</label>
+              <input type="text" id="bienLocalisation" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500">
+            </div>
+          </div>
+          <div>
+            <label class="text-sm font-medium text-gray-700 mb-2 block">Description</label>
+            <textarea id="bienDescription" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"></textarea>
+          </div>
+          <div class="flex gap-3">
+            <button type="submit" class="gradient-bg text-white px-6 py-3 rounded-xl font-semibold hover:opacity-90 transition">
+              <i class="fas fa-save mr-2"></i>Enregistrer
+            </button>
+            <button type="button" onclick="hideBienForm()" class="bg-gray-200 text-gray-700 px-6 py-3 rounded-xl font-semibold hover:bg-gray-300 transition">
+              Annuler
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Liste Biens -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="biensAdminList">
+        <div class="text-center py-8 text-gray-400 col-span-full">
+          <i class="fas fa-spinner fa-spin text-3xl mb-3"></i>
+          <p>Chargement...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE GESTION UTILISATEURS -->
+  <div id="usersPage" class="page hidden">
+    <div class="max-w-4xl mx-auto">
+      <h2 class="text-3xl font-bold text-gray-800 mb-8 flex items-center gap-3">
+        <i class="fas fa-users-cog text-purple-600"></i>
+        Gestion des Utilisateurs
+      </h2>
+
+      <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+        <div class="space-y-6">
+          <!-- Admin Principal -->
+          <div class="border border-gray-200 rounded-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 gradient-bg rounded-xl flex items-center justify-center text-white">
+                  <i class="fas fa-crown"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-gray-800">Admin Principal</h3>
+                  <p class="text-sm text-gray-500">Accès complet au système</p>
+                </div>
+              </div>
+              <span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-semibold">Admin</span>
+            </div>
+            <div class="flex gap-3">
+              <input type="password" id="adminPassword" placeholder="Nouveau mot de passe" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+              <button onclick="changePassword('admin')" class="gradient-bg text-white px-6 py-2 rounded-lg font-semibold hover:opacity-90 transition">
+                Modifier
+              </button>
+            </div>
+          </div>
+
+          <!-- Gérant -->
+          <div class="border border-gray-200 rounded-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 gradient-green rounded-xl flex items-center justify-center text-white">
+                  <i class="fas fa-user-tie"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-gray-800">Gérant</h3>
+                  <p class="text-sm text-gray-500">Gestion opérationnelle</p>
+                </div>
+              </div>
+              <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-semibold">Gérant</span>
+            </div>
+            <div class="flex gap-3">
+              <input type="password" id="gerantPassword" placeholder="Nouveau mot de passe" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+              <button onclick="changePassword('gerant')" class="gradient-green text-white px-6 py-2 rounded-lg font-semibold hover:opacity-90 transition">
+                Modifier
+              </button>
+            </div>
+          </div>
+
+          <!-- Police -->
+          <div class="border border-gray-200 rounded-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center text-white">
+                  <i class="fas fa-shield-alt"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-gray-800">Police</h3>
+                  <p class="text-sm text-gray-500">Accès consultation</p>
+                </div>
+              </div>
+              <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold">Police</span>
+            </div>
+            <div class="flex gap-3">
+              <input type="password" id="policePassword" placeholder="Nouveau mot de passe" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+              <button onclick="changePassword('police')" class="bg-blue-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-600 transition">
+                Modifier
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Footer -->
+<footer class="bg-gray-800 text-white py-8 mt-16">
+  <div class="container mx-auto px-4 text-center">
+    <p class="text-sm opacity-80">© 2024 ETS LE CŒUR PUR DE DIEU - OUASSA PEHUNCO, VONS de la SONEB</p>
+    <p class="text-xs opacity-60 mt-2">MTN: +2290197741998 | Moov: +2290165669404 | Celtiis: +2290140297442</p>
+  </div>
+</footer>
+
+<!-- Firebase SDK -->
+<script type="module">
+  // CONFIG FIREBASE - REMPLACEZ PAR VOTRE CONFIG
+  // Pour utiliser votre propre base gratuite, voir instructions ligne 87
+  const firebaseConfig = {
+    apiKey: "AIzaSyDemo123456789ABCDEFGHIJKLMNOP",
+    authDomain: "ets-coeur-pur-dieu-demo.firebaseapp.com",
+    databaseURL: "https://ets-coeur-pur-dieu-demo-default-rtdb.firebaseio.com",
+    projectId: "ets-coeur-pur-dieu-demo",
+    storageBucket: "ets-coeur-pur-dieu-demo.appspot.com",
+    messagingSenderId: "123456789012",
+    appId: "1:123456789012:web:abcdef1234567890"
+  };
+
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+  import { getDatabase, ref, set, get, push, update, remove, onValue, off } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+  // Initialisation Firebase
+  let app, db;
+  let isOnline = true;
+  let currentUser = null;
+  let offlineQueue = JSON.parse(localStorage.getItem('offlineQueue') || '[]');
+
+  // Données locales
+  let chambres = [];
+  let reservations = [];
+  let commandes = [];
+  let plats = [];
+  let biens = [];
+  let users = {
+    admin: { password: 'admin123', role: 'admin', name: 'Admin Principal' },
+    gerant: { password: 'gerant123', role: 'gerant', name: 'Gérant' },
+    police: { password: 'police123', role: 'police', name: 'Police' }
+  };
+
+  // Initialisation
+  async function init() {
+    try {
+      app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+      updateConnectionStatus(true);
+      
+      // Charger les données initiales
+      await loadInitialData();
+      
+      // Écouter les changements en temps réel
+      setupRealtimeListeners();
+      
+      // Vérifier libération auto chambres
+      setInterval(checkLiberationAuto, 60000);
+      
+      // Sync offline queue
+      window.addEventListener('online', syncOfflineQueue);
+      window.addEventListener('offline', () => updateConnectionStatus(false));
+      
+    } catch (error) {
+      console.error('Erreur Firebase:', error);
+      updateConnectionStatus(false);
+      loadFromLocalStorage();
+    }
+  }
+
+  function updateConnectionStatus(online) {
+    isOnline = online;
+    const status = document.getElementById('connectionStatus');
+    if (online) {
+      status.innerHTML = '<span class="w-2 h-2 rounded-full bg-green-400 animate-pulse-slow"></span><span>● Live</span>';
+      status.classList.remove('bg-orange-500');
+      status.classList.add('bg-green-500');
+    } else {
+      status.innerHTML = '<span class="w-2 h-2 rounded-full bg-orange-400"></span><span>● Hors ligne</span>';
+      status.classList.remove('bg-green-500');
+      status.classList.add('bg-orange-500');
+    }
+  }
+
+  function showSyncIndicator() {
+    document.getElementById('syncIndicator').classList.remove('hidden');
+  }
+
+  function hideSyncIndicator() {
+    setTimeout(() => {
+      document.getElementById('syncIndicator').classList.add('hidden');
+    }, 500);
+  }
+
+  async function loadInitialData() {
+    try {
+      // Charger chambres
+      const chambresRef = ref(db, 'chambres');
+      const chambresSnap = await get(chambresRef);
+      if (chambresSnap.exists()) {
+        chambres = Object.entries(chambresSnap.val()).map(([id, data]) => ({ id, ...data }));
+      } else {
+        // Initialiser avec 6 chambres par défaut
+        await initDefaultChambres();
+      }
+
+      // Charger plats
+      const platsRef = ref(db, 'plats');
+      const platsSnap = await get(platsRef);
+      if (platsSnap.exists()) {
+        plats = Object.entries(platsSnap.val()).map(([id, data]) => ({ id, ...data }));
+      }
+
+      // Charger biens
+      const biensRef = ref(db, 'biensimmo');
+      const biensSnap = await get(biensRef);
+      if (biensSnap.exists()) {
+        biens = Object.entries(biensSnap.val()).map(([id, data]) => ({ id, ...data }));
+      }
+
+      renderAll();
+    } catch (error) {
+      console.error('Erreur chargement:', error);
+      loadFromLocalStorage();
+    }
+  }
+
+  async function initDefaultChambres() {
+    for (let i = 1; i <= 6; i++) {
+      const chambre = {
+        numero: `C${i.toString().padStart(3, '0')}`,
+        prix: 5000,
+        description: 'Chambre confortable avec climatisation',
+        statut: 'libre',
+        dateOccupation: null,
+        dateFin: null
+      };
+      const newRef = push(ref(db, 'chambres'));
+      await set(newRef, chambre);
+    }
+  }
+
+  function setupRealtimeListeners() {
+    // Écouter chambres
+    onValue(ref(db, 'chambres'), (snapshot) => {
+      if (snapshot.exists()) {
+        chambres = Object.entries(snapshot.val()).map(([id, data]) => ({ id, ...data }));
+        renderChambres();
+        updateDashboardStats();
+      }
+    });
+
+    // Écouter réservations
+    onValue(ref(db, 'reservations'), (snapshot) => {
+      if (snapshot.exists()) {
+        const oldCount = reservations.length;
+        reservations = Object.entries(snapshot.val()).map(([id, data]) => ({ id, ...data }));
+        renderReservations();
+        updateDashboardStats();
+        updateNotificationBadge();
+        
+        // Notif nouvelle réservation
+        if (reservations.length > oldCount && currentUser) {
+          showToast('Nouvelle réservation reçue!', 'info');
+          playNotificationSound();
+        }
+      } else {
+        reservations = [];
+        renderReservations();
+      }
+    });
+
+    // Écouter commandes
+    onValue(ref(db, 'commandes'), (snapshot) => {
+      if (snapshot.exists()) {
+        const oldCount = commandes.length;
+        commandes = Object.entries(snapshot.val()).map(([id, data]) => ({ id, ...data }));
+        renderCommandes();
+        updateDashboardStats();
+        updateNotificationBadge();
+        
+        // Notif nouvelle commande
+        if (commandes.length > oldCount && currentUser) {
+          showToast('Nouvelle commande reçue!', 'info');
+          playNotificationSound();
+        }
+      } else {
+        commandes = [];
+        renderCommandes();
+      }
+    });
+
+    // Écouter plats
+    onValue(ref(db, 'plats'), (snapshot) => {
+      if (snapshot.exists()) {
+        plats = Object.entries(snapshot.val()).map(([id, data]) => ({ id, ...data }));
+        renderPlats();
+      }
+    });
+
+    // Écouter biens
+    onValue(ref(db, 'biensimmo'), (snapshot) => {
+      if (snapshot.exists()) {
+        biens = Object.entries(snapshot.val()).map(([id, data]) => ({ id, ...data }));
+        renderBiens();
+      }
+    });
+  }
+
+  function loadFromLocalStorage() {
+    chambres = JSON.parse(localStorage.getItem('chambres') || '[]');
+    reservations = JSON.parse(localStorage.getItem('reservations') || '[]');
+    commandes = JSON.parse(localStorage.getItem('commandes') || '[]');
+    plats = JSON.parse(localStorage.getItem('plats') || '[]');
+    biens = JSON.parse(localStorage.getItem('biens') || '[]');
+    renderAll();
+  }
+
+  function saveToLocalStorage() {
+    localStorage.setItem('chambres', JSON.stringify(chambres));
+    localStorage.setItem('reservations', JSON.stringify(reservations));
+    localStorage.setItem('commandes', JSON.stringify(commandes));
+    localStorage.setItem('plats', JSON.stringify(plats));
+    localStorage.setItem('biens', JSON.stringify(biens));
+    localStorage.setItem('offlineQueue', JSON.stringify(offlineQueue));
+  }
+
+  async function syncOfflineQueue() {
+    updateConnectionStatus(true);
+    showSyncIndicator();
+    
+    for (const item of offlineQueue) {
+      try {
+        await executeOperation(item);
+      } catch (error) {
+        console.error('Erreur sync:', error);
+      }
+    }
+    
+    offlineQueue = [];
+    saveToLocalStorage();
+    hideSyncIndicator();
+    showToast('Données synchronisées!', 'success');
+  }
+
+  async function executeOperation(operation) {
+    const { type, collection, data, id } = operation;
+    
+    if (type === 'add') {
+      const newRef = push(ref(db, collection));
+      await set(newRef, data);
+    } else if (type === 'update') {
+      await update(ref(db, `${collection}/${id}`), data);
+    } else if (type === 'delete') {
+      await remove(ref(db, `${collection}/${id}`));
+    }
+  }
+
+  function addToOfflineQueue(operation) {
+    offlineQueue.push(operation);
+    saveToLocalStorage();
+    showToast('Sauvegardé en local, sync à la reconnexion', 'info');
+  }
+
+  // RENDU INTERFACE
+  function renderAll() {
+    renderChambres();
+    renderPlats();
+    renderBiens();
+    renderReservations();
+    renderCommandes();
+    updateDashboardStats();
+  }
+
+  function renderChambres() {
+    // Client
+    const clientList = document.getElementById('chambresClientList');
+    if (clientList) {
+      const dispoChambres = chambres.filter(c => c.statut === 'libre');
+      if (dispoChambres.length === 0) {
+        clientList.innerHTML = '<div class="text-center py-8 text-gray-400 col-span-full"><i class="fas fa-bed text-4xl mb-3"></i><p>Aucune chambre disponible actuellement</p></div>';
+      } else {
+        clientList.innerHTML = dispoChambres.map(chambre => `
+          <div class="border border-gray-200 rounded-xl p-6 hover:shadow-lg transition room-available">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="text-xl font-bold text-gray-800">${chambre.numero}</h4>
+              <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-semibold">Disponible</span>
+            </div>
+            <p class="text-gray-600 text-sm mb-4">${chambre.description || 'Chambre confortable'}</p>
+            <div class="flex items-center justify-between">
+              <span class="text-2xl font-bold text-purple-600">${chambre.prix.toLocaleString()} FCFA</span>
+              <button onclick="selectChambre('${chambre.id}')" class="gradient-bg text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 transition">
+                Réserver
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Admin
+    const adminList = document.getElementById('chambresAdminList');
+    if (adminList) {
+      adminList.innerHTML = chambres.map(chambre => `
+        <div class="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg transition ${chambre.statut === 'libre' ? 'room-available' : 'room-occupied'}">
+          <div class="flex items-center justify-between mb-4">
+            <h4 class="text-xl font-bold text-gray-800">${chambre.numero}</h4>
+            <span class="px-3 py-1 ${chambre.statut === 'libre' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} rounded-full text-sm font-semibold">
+              ${chambre.statut === 'libre' ? 'Libre' : 'Occupée'}
+            </span>
+          </div>
+          <p class="text-gray-600 text-sm mb-4">${chambre.description || 'Chambre confortable'}</p>
+          <p class="text-2xl font-bold text-purple-600 mb-4">${chambre.prix.toLocaleString()} FCFA</p>
+          ${chambre.statut === 'occupee' && chambre.dateFin ? `
+            <p class="text-xs text-gray-500 mb-4">
+              <i class="fas fa-clock mr-1"></i>Libération prévue: ${new Date(chambre.dateFin).toLocaleString('fr-FR')}
+            </p>
+          ` : ''}
+          <div class="flex gap-2">
+            ${chambre.statut === 'libre' ? `
+              <button onclick="enregistrerArriveeDirecte('${chambre.id}')" class="flex-1 gradient-green text-white px-3 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition">
+                <i class="fas fa-user-check mr-1"></i>Arrivée Directe
+              </button>
+            ` : `
+              <button onclick="libererChambre('${chambre.id}')" class="flex-1 bg-red-500 text-white px-3 py-2 rounded-lg text-sm font-semibold hover:bg-red-600 transition">
+                <i class="fas fa-door-open mr-1"></i>Libérer
+              </button>
+            `}
+            <button onclick="editChambre('${chambre.id}')" class="bg-blue-500 text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-600 transition">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button onclick="deleteChambre('${chambre.id}')" class="bg-gray-500 text-white px-3 py-2 rounded-lg text-sm hover:bg-gray-600 transition">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function renderPlats() {
+    // Client
+    const clientList = document.getElementById('platsClientList');
+    if (clientList) {
+      if (plats.length === 0) {
+        clientList.innerHTML = '<div class="text-center py-8 text-gray-400 col-span-full"><i class="fas fa-utensils text-4xl mb-3"></i><p>Menu en cours de préparation</p></div>';
+      } else {
+        clientList.innerHTML = plats.map(plat => `
+          <div class="border border-gray-200 rounded-xl p-6 hover:shadow-lg transition">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h4 class="text-lg font-bold text-gray-800">${plat.nom}</h4>
+                <span class="text-xs text-gray-500">${plat.categorie}</span>
+              </div>
+              <span class="text-xl font-bold text-orange-600">${plat.prix.toLocaleString()} FCFA</span>
+            </div>
+            <p class="text-gray-600 text-sm mb-4">${plat.description || 'Délicieux plat'}</p>
+            <button onclick="commanderPlat('${plat.id}')" class="w-full gradient-bg text-white py-2 rounded-lg font-semibold hover:opacity-90 transition">
+              <i class="fas fa-shopping-cart mr-2"></i>Commander
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Admin
+    const adminList = document.getElementById('platsAdminList');
+    if (adminList) {
+      adminList.innerHTML = plats.map(plat => `
+        <div class="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg transition">
+          <div class="flex items-start justify-between mb-3">
+            <div>
+              <h4 class="text-lg font-bold text-gray-800">${plat.nom}</h4>
+              <span class="text-xs text-gray-500">${plat.categorie}</span>
+            </div>
+            <span class="text-xl font-bold text-orange-600">${plat.prix.toLocaleString()} FCFA</span>
+          </div>
+          <p class="text-gray-600 text-sm mb-4">${plat.description || 'Délicieux plat'}</p>
+          <div class="flex gap-2">
+            <button onclick="editPlat('${plat.id}')" class="flex-1 bg-blue-500 text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-600 transition">
+              <i class="fas fa-edit mr-1"></i>Modifier
+            </button>
+            <button onclick="deletePlat('${plat.id}')" class="bg-red-500 text-white px-3 py-2 rounded-lg text-sm hover:bg-red-600 transition">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function renderBiens() {
+    // Client
+    const clientList = document.getElementById('biensClientList');
+    if (clientList) {
+      if (biens.length === 0) {
+        clientList.innerHTML = '<div class="text-center py-8 text-gray-400 col-span-full"><i class="fas fa-building text-4xl mb-3"></i><p>Aucun bien disponible</p></div>';
+      } else {
+        clientList.innerHTML = biens.map(bien => `
+          <div class="border border-gray-200 rounded-xl p-6 hover:shadow-lg transition">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h4 class="text-lg font-bold text-gray-800">${bien.titre}</h4>
+                <span class="text-xs text-gray-500"><i class="fas fa-map-marker-alt mr-1"></i>${bien.localisation || 'Non spécifié'}</span>
+              </div>
+              <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold">${bien.type}</span>
+            </div>
+            <p class="text-gray-600 text-sm mb-4">${bien.description || 'Bien immobilier'}</p>
+            <div class="flex items-center justify-between">
+              <span class="text-xl font-bold text-blue-600">${bien.prix.toLocaleString()} FCFA</span>
+              <a href="https://wa.me/2290165669404?text=Bonjour, je suis intéressé par ${bien.titre}" target="_blank" class="gradient-bg text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 transition">
+                <i class="fab fa-whatsapp mr-2"></i>Contact
+              </a>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Admin
+    const adminList = document.getElementById('biensAdminList');
+    if (adminList) {
+      adminList.innerHTML = biens.map(bien => `
+        <div class="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg transition">
+          <div class="flex items-start justify-between mb-3">
+            <div>
+              <h4 class="text-lg font-bold text-gray-800">${bien.titre}</h4>
+              <span class="text-xs text-gray-500"><i class="fas fa-map-marker-alt mr-1"></i>${bien.localisation || 'Non spécifié'}</span>
+            </div>
+            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold">${bien.type}</span>
+          </div>
+          <p class="text-gray-600 text-sm mb-4">${bien.description || 'Bien immobilier'}</p>
+          <p class="text-xl font-bold text-blue-600 mb-4">${bien.prix.toLocaleString()} FCFA</p>
+          <div class="flex gap-2">
+            <button onclick="editBien('${bien.id}')" class="flex-1 bg-blue-500 text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-600 transition">
+              <i class="fas fa-edit mr-1"></i>Modifier
+            </button>
+            <button onclick="deleteBien('${bien.id}')" class="bg-red-500 text-white px-3 py-2 rounded-lg text-sm hover:bg-red-600 transition">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function renderReservations() {
+    const tbody = document.getElementById('reservationsTableBody');
+    if (!tbody) return;
+    
+    if (reservations.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-400">Aucune réservation</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = reservations
+      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+      .map(res => {
+        const chambre = chambres.find(c => c.id === res.chambreId);
+        return `
+          <tr class="border-b hover:bg-gray-50 ${!res.lue ? 'bg-blue-50' : ''}">
+            <td class="py-3 px-4">
+              <p class="font-semibold text-gray-800">${res.clientNom}</p>
+              <p class="text-xs text-gray-500">${res.clientTel}</p>
+            </td>
+            <td class="py-3 px-4 text-sm">${chambre ? chambre.numero : 'N/A'}</td>
+            <td class="py-3 px-4 text-sm">${new Date(res.dateArrivee).toLocaleDateString('fr-FR')}</td>
+            <td class="py-3 px-4 text-sm">${res.nbNuits}</td>
+            <td class="py-3 px-4 text-sm font-semibold text-purple-600">${res.montant.toLocaleString()} FCFA</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-1 ${res.statut === 'confirmee' ? 'bg-green-100 text-green-700' : res.statut === 'en_cours' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700'} rounded-full text-xs font-semibold">
+                ${res.statut === 'confirmee' ? 'Confirmée' : res.statut === 'en_cours' ? 'En cours' : 'En attente'}
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex gap-2">
+                ${res.statut === 'en_attente' ? `
+                  <button onclick="confirmerReservation('${res.id}')" class="text-green-600 hover:text-green-800 text-sm">
+                    <i class="fas fa-check"></i>
+                  </button>
+                ` : ''}
+                ${!res.lue && currentUser ? `
+                  <button onclick="marquerReservationLue('${res.id}')" class="text-blue-600 hover:text-blue-800 text-sm">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+  }
+
+  function renderCommandes() {
+    const tbody = document.getElementById('commandesTableBody');
+    if (!tbody) return;
+    
+    if (commandes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-400">Aucune commande</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = commandes
+      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+      .map(cmd => {
+        const plat = plats.find(p => p.id === cmd.platId);
+        return `
+          <tr class="border-b hover:bg-gray-50 ${!cmd.lue ? 'bg-orange-50' : ''}">
+            <td class="py-3 px-4">
+              <p class="font-semibold text-gray-800">${cmd.clientNom}</p>
+              <p class="text-xs text-gray-500">${cmd.clientTel}</p>
+            </td>
+            <td class="py-3 px-4 text-sm">${plat ? plat.nom : 'N/A'}</td>
+            <td class="py-3 px-4 text-sm">${cmd.quantite}</td>
+            <td class="py-3 px-4 text-sm font-semibold text-orange-600">${cmd.montant.toLocaleString()} FCFA</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-1 ${cmd.statut === 'livree' ? 'bg-green-100 text-green-700' : cmd.statut === 'en_cours' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700'} rounded-full text-xs font-semibold">
+                ${cmd.statut === 'livree' ? 'Livrée' : cmd.statut === 'en_cours' ? 'En cours' : 'En attente'}
+              </span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex gap-2">
+                ${cmd.statut === 'en_attente' ? `
+                  <button onclick="confirmerCommande('${cmd.id}')" class="text-green-600 hover:text-green-800 text-sm">
+                    <i class="fas fa-check"></i>
+                  </button>
+                ` : ''}
+                ${!cmd.lue && currentUser ? `
+                  <button onclick="marquerCommandeLue('${cmd.id}')" class="text-blue-600 hover:text-blue-800 text-sm">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+  }
+
+  function updateDashboardStats() {
+    const occupees = chambres.filter(c => c.statut === 'occupee').length;
+    document.getElementById('chambresOccupees').textContent = `${occupees}/6`;
+    
+    const today = new Date().toDateString();
+    const caJour = reservations
+      .filter(r => new Date(r.dateArrivee).toDateString() === today && r.statut === 'confirmee')
+      .reduce((sum, r) => sum + r.montant, 0);
+    document.getElementById('caJour').textContent = caJour.toLocaleString();
+    
+    const resAujourdhui = reservations.filter(r => new Date(r.dateArrivee).toDateString() === today).length;
+    document.getElementById('reservationsAujourdhui').textContent = resAujourdhui;
+    
+    const cmdEnCours = commandes.filter(c => c.statut === 'en_cours' || c.statut === 'en_attente').length;
+    document.getElementById('commandesEnCours').textContent = cmdEnCours;
+  }
+
+  function updateNotificationBadge() {
+    if (!currentUser) return;
+    
+    const resNonLues = reservations.filter(r => !r.lue).length;
+    const cmdNonLues = commandes.filter(c => !c.lue).length;
+    const total = resNonLues + cmdNonLues;
+    
+    const badge = document.getElementById('dashboardBadge');
+    if (total > 0) {
+      badge.textContent = total;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  // ACTIONS
+  window.selectChambre = function(id) {
+    const chambre = chambres.find(c => c.id === id);
+    if (!chambre) return;
+    
+    document.getElementById('selectedChambreId').value = id;
+    document.getElementById('selectedChambreName').value = chambre.numero;
+    document.getElementById('selectedChambrePrix').value = chambre.prix.toLocaleString() + ' FCFA';
+    document.getElementById('reservationForm').classList.remove('hidden');
+    document.getElementById('reservationForm').scrollIntoView({ behavior: 'smooth' });
+    
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('dateArrivee').min = today;
+    document.getElementById('dateArrivee').value = today;
+  }
+
+  document.getElementById('reservationFormClient').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showSyncIndicator();
+    
+    const chambreId = document.getElementById('selectedChambreId').value;
+    const nbNuits = parseInt(document.getElementById('nbNuits').value);
+    const chambre = chambres.find(c => c.id === chambreId);
+    
+    const reservation = {
+      chambreId,
+      clientNom: document.getElementById('clientNom').value,
+      clientTel: document.getElementById('clientTel').value,
+      dateArrivee: document.getElementById('dateArrivee').value,
+      nbNuits,
+      montant: chambre.prix * nbNuits,
+      refPaiement: document.getElementById('refPaiement').value,
+      statut: 'en_attente',
+      lue: false,
+      timestamp: Date.now()
+    };
+    
+    try {
+      if (isOnline && db) {
+        const newRef = push(ref(db, 'reservations'));
+        await set(newRef, reservation);
+        showToast('Réservation envoyée avec succès! Code activation envoyé.', 'success');
+        sendWhatsAppNotification(reservation);
+      } else {
+        addToOfflineQueue({ type: 'add', collection: 'reservations', data: reservation });
+        showToast('Réservation enregistrée en local', 'success');
+      }
+      
+      e.target.reset();
+      document.getElementById('reservationForm').classList.add('hidden');
+    } catch (error) {
+      console.error('Erreur:', error);
+      showToast('Erreur lors de la réservation', 'error');
+    }
+    
+    hideSyncIndicator();
+  });
+
+  window.enregistrerArriveeDirecte = async function(chambreId) {
+    if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'gerant')) {
+      showToast('Accès refusé', 'error');
+      return;
+    }
+    
+    const clientNom = prompt('Nom du client:');
+    if (!clientNom) return;
+    
+    const nbNuits = parseInt(prompt('Nombre de nuits:') || '1');
+    const chambre = chambres.find(c => c.id === chambreId);
+    
+    const dateFin = new Date();
+    dateFin.setHours(dateFin.getHours() + (nbNuits * 24));
+    
+    showSyncIndicator();
+    
+    try {
+      if (isOnline && db) {
+        await update(ref(db, `chambres/${chambreId}`), {
+          statut: 'occupee',
+          dateOccupation: Date.now(),
+          dateFin: dateFin.getTime(),
+          clientActuel: clientNom
+        });
+        
+        const reservation = {
+          chambreId,
+          clientNom,
+          clientTel: 'Arrivée directe',
+          dateArrivee: new Date().toISOString().split('T')[0],
+          nbNuits,
+          montant: chambre.prix * nbNuits,
+          refPaiement: 'Paiement sur place',
+          statut: 'en_cours',
+          lue: true,
+          timestamp: Date.now()
+        };
+        
+        const newRef = push(ref(db, 'reservations'));
+        await set(newRef, reservation);
+        
+        showToast(`Chambre ${chambre.numero} marquée occupée. Indisponible côté client.`, 'success');
+      } else {
+        showToast('Mode hors ligne - Action impossible', 'error');
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+      showToast('Erreur lors de l\'enregistrement', 'error');
+    }
+    
+    hideSyncIndicator();
+  }
+
+  window.libererChambre = async function(chambreId) {
+    if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'gerant')) {
+      showToast('Accès refusé', 'error');
+      return;
+    }
+    
+    if (!confirm('Libérer cette chambre?')) return;
+    
+    showSyncIndicator();
+    
+    try {
+      if (isOnline && db) {
+        await update(ref(db, `chambres/${chambreId}`), {
+          statut: 'libre',
+          dateOccupation: null,
+          dateFin: null,
+          clientActuel: null
+        });
+        showToast('Chambre libérée avec succès', 'success');
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+      showToast('Erreur lors de la libération', 'error');
+    }
+    
+    hideSyncIndicator();
+  }
+
+  async function checkLiberationAuto() {
+    if (!isOnline || !db || !currentUser) return;
+    
+    const now = Date.now();
+    for (const chambre of chambres) {
+      if (chambre.statut === 'occupee' && chambre.dateFin && chambre.dateFin <= now) {
+        await update(ref(db, `chambres/${chambre.id}`), {
+          statut: 'libre',
+          dateOccupation: null,
+          dateFin: null,
+          clientActuel: null
+        });
+        showToast(`Chambre ${chambre.numero} libérée automatiquement`, 'info');
+      }
+    }
+  }
+
+  window.confirmerReservation = async function(id) {
+    showSyncIndicator();
+    try {
+      if (isOnline && db) {
+        await update(ref(db, `reservations/${id}`), { statut: 'confirmee', lue: true });
+        showToast('Réservation confirmée', 'success');
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+    }
+    hideSyncIndicator();
+  }
+
+  window.marquerReservationLue = async function(id) {
+    if (isOnline && db) {
+      await update(ref(db, `reservations/${id}`), { lue: true });
+    }
+  }
+
+  window.markAllReservationsRead = async function() {
+    showSyncIndicator();
+    try {
+      if (isOnline && db) {
+        const updates = {};
+        reservations.forEach(r => {
+          if (!r.lue) updates[`reservations/${r.id}/lue`] = true;
+        });
+        if (Object.keys(updates).length > 0) {
+          await update(ref(db), updates);
+          showToast('Toutes les réservations marquées comme lues', 'success');
+        }
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+    }
+    hideSyncIndicator();
+  }
+
+  window.commanderPlat = function(platId) {
+    const plat = plats.find(p => p.id === platId);
+    if (!plat) return;
+    
+    const clientNom = prompt('Votre nom:');
+    if (!clientNom) return;
+    
+    const clientTel = prompt('Votre téléphone:');
+    if (!clientTel) return;
+    
+    const quantite = parseInt(prompt('Quantité:', '1') || '1');
+    
+    const commande = {
+      platId,
+      clientNom,
+      clientTel,
+      quantite,
+      montant: plat.prix * quantite,
+      statut: 'en_attente',
+      lue: false,
+      timestamp: Date.now()
+    };
+    
+    if (isOnline && db) {
+      const newRef = push(ref(db, 'commandes'));
+      set(newRef, commande);
+      showToast('Commande envoyée! Nous vous contactons.', 'success');
+      sendWhatsAppNotificationCommande(commande, plat);
+    } else {
+      addToOfflineQueue({ type: 'add', collection: 'commandes', data: commande });
+      showToast('Commande enregistrée en local', 'success');
+    }
+  }
+
+  window.confirmerCommande = async function(id) {
+    showSyncIndicator();
+    try {
+      if (isOnline && db) {
+        await update(ref(db, `commandes/${id}`), { statut: 'en_cours', lue: true });
+        showToast('Commande confirmée', 'success');
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+    }
+    hideSyncIndicator();
+  }
+
+  window.marquerCommandeLue = async function(id) {
+    if (isOnline && db) {
+      await update(ref(db, `commandes/${id}`), { lue: true });
+    }
+  }
+
+  window.markAllCommandesRead = async function() {
+    showSyncIndicator();
+    try {
+      if (isOnline && db) {
+        const updates = {};
+        commandes.forEach(c => {
+          if (!c.lue) updates[`commandes/${c.id}/lue`] = true;
+        });
+        if (Object.keys(updates).length > 0) {
+          await update(ref(db), updates);
+          showToast('Toutes les commandes marquées comme lues', 'success');
+        }
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+    }
+    hideSyncIndicator();
+  }
+
+  // CRUD CHAMBRES
+  window.showAddChambreForm = function() {
+    document.getElementById('chambreFormTitle').textContent = 'Ajouter une Chambre';
+    document.getElementById('chambreForm').reset();
+    document.getElementById('chambreId').value = '';
+    document.getElementById('chambreFormDiv').classList.remove('hidden');
+  }
+
+  window.hideChambreForm = function() {
+    document.getElementById('chambreFormDiv').classList.add('hidden');
+  }
+
+  window.editChambre = function(id) {
+    const chambre = chambres.find(c => c.id === id);
+    if (!chambre) return;
+    
+    document.getElementById('chambreFormTitle').textContent = 'Modifier la Chambre';
+    document.getElementById('chambreId').value = id;
+    document.getElementById('chambreNumero').value = chambre.numero;
+    document.getElementById('chambrePrix').value = chambre.prix;
+    document.getElementById('chambreDescription').value = chambre.description || '';
+    document.getElementById('chambreFormDiv').classList.remove('hidden');
+  }
+
+  document.getElementById('chambreForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showSyncIndicator();
+    
+    const id = document.getElementById('chambreId').value;
+    const data = {
+      numero: document.getElementById('chambreNumero').value,
+      prix: parseInt(document.getElementById('chambrePrix').value),
+      description: document.getElementById('chambreDescription').value,
+      statut: 'libre',
+      dateOccupation: null,
+      dateFin: null
+    };
+    
+    try {
+      if (isOnline && db) {
+        if (id) {
+          await update(ref(db, `chambres/${id}`), data);
+          showToast('Chambre modifiée avec succès', 'success');
+        } else {
+          const newRef = push(ref(db, 'chambres'));
+          await set(newRef, data);
+          showToast('Chambre ajoutée avec succès', 'success');
+        }
+      }
+      hideChambreForm();
+    } catch (error) {
+      console.error('Erreur:', error);
+      showToast('Erreur lors de l\'enregistrement', 'error');
+    }
+    
+    hideSyncIndicator();
+  });
+
+  window.deleteChambre = async function(id) {
+    if (!confirm('Supprimer cette chambre?')) return;
+    showSyncIndicator();
+    
+    try {
+      if (isOnline && db) {
+        await remove(ref(db, `chambres/${id}`));
+        showToast('Chambre supprimée', 'success');
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+      showToast('Erreur lors de la suppression', 'error');
+    }
+    
+    hideSyncIndicator();
+  }
+
+  // CRUD PLATS
+  window.showAddPlatForm = function() {
+    document.getElementById('platFormTitle').textContent = 'Ajouter un Plat';
+    document.getElementById('platForm').reset();
+    document.getElementById('platId').value = '';
+    document.getElementById('platFormDiv').classList.remove('hidden');
+  }
+
+  window.hidePlatForm = function() {
+    document.getElementById('platFormDiv').classList.add('hidden');
+  }
+
+  window.editPlat = function(id) {
+    const plat = plats.find(p => p.id === id);
+    if (!plat) return;
+    
+    document.getElementById('platFormTitle').textContent = 'Modifier le Plat';
+    document.getElementById('platId').value = id;
+    document.getElementById('platNom').value = plat.nom;
+    document.getElementById('platPrix').value = plat.prix;
+    document.getElementById('platDescription').value = plat.description || '';
+    document.getElementById('platCategorie').value = plat.categorie || 'Plat principal';
+    document.getElementById('platFormDiv').classList.remove('hidden');
+  }
+
+  document.getElementById('platForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showSyncIndicator();
+    
+    const id = document.getElementById('platId').value;
+    const data = {
+      nom: document.getElementById('platNom').value,
+      prix: parseInt(document.getElementById('platPrix').value),
+      description: document.getElementById('platDescription').value,
+      categorie: document.getElementById('platCategorie').value
+    };
+    
+    try {
+      if (isOnline && db) {
+        if (id) {
+          await update(ref(db, `plats/${id}`), data);
+          showToast('Plat modifié avec succès', 'success');
+        } else {
+          const newRef = push(ref(db, 'plats'));
+          await set(newRef, data);
+          showToast('Plat ajouté avec succès', 'success');
+        }
+      }
+      hidePlatForm();
+    } catch (error) {
+      console.error('Erreur:', error);
+      showToast('Erreur lors de l\'enregistrement', 'error');
+    }
+    
+    hideSyncIndicator();
+  });
+
+  window.deletePlat = async function(id) {
+    if (!confirm('Supprimer ce plat?')) return;
+    showSyncIndicator();
+    
+    try {
+      if (isOnline && db) {
+        await remove(ref(db, `plats/${id}`));
+        showToast('Plat supprimé', 'success');
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+      showToast('Erreur lors de la suppression', 'error');
+    }
+    
+    hideSyncIndicator();
+  }
+
+  // CRUD BIENS
+  window.showAddBienForm = function() {
+    document.getElementById('bienFormTitle').textContent = 'Ajouter un Bien';
+    document.getElementById('bienForm').reset();
+    document.getElementById('bienId').value = '';
+    document.getElementById('bienFormDiv').classList.remove('hidden');
+  }
+
+  window.hideBienForm = function() {
+    document.getElementById('bienFormDiv').classList.add('hidden');
+  }
+
+  window.editBien = function(id) {
+    const bien = biens.find(b => b.id === id);
+    if (!bien) return;
+    
+    document.getElementById('bienFormTitle').textContent = 'Modifier le Bien';
+    document.getElementById('bienId').value = id;
+    document.getElementById('bienTitre').value = bien.titre;
+    document.getElementById('bienType').value = bien.type;
+    document.getElementById('bienPrix').value = bien.prix;
+    document.getElementById('bienLocalisation').value = bien.localisation || '';
+    document.getElementById('bienDescription').value = bien.description || '';
+    document.getElementById('bienFormDiv').classList.remove('hidden');
+  }
+
+  document.getElementById('bienForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showSyncIndicator();
+    
+    const id = document.getElementById('bienId').value;
+    const data = {
+      titre: document.getElementById('bienTitre').value,
+      type: document.getElementById('bienType').value,
+      prix: parseInt(document.getElementById('bienPrix').value),
+      localisation: document.getElementById('bienLocalisation').value,
+      description: document.getElementById('bienDescription').value
+    };
+    
+    try {
+      if (isOnline && db) {
+        if (id) {
+          await update(ref(db, `biensimmo/${id}`), data);
+          showToast('Bien modifié avec succès', 'success');
+        } else {
+          const newRef = push(ref(db, 'biensimmo'));
+          await set(newRef, data);
+          showToast('Bien ajouté avec succès', 'success');
+        }
+      }
+      hideBienForm();
+    } catch (error) {
+      console.error('Erreur:', error);
+      showToast('Erreur lors de l\'enregistrement', 'error');
+    }
+    
+    hideSyncIndicator();
+  });
+
+  window.deleteBien = async function(id) {
+    if (!confirm('Supprimer ce bien?')) return;
+    showSyncIndicator();
+    
+    try {
+      if (isOnline && db) {
+        await remove(ref(db, `biensimmo/${id}`));
+        showToast('Bien supprimé', 'success');
+      }
+    } catch (error) {
+      console.error('Erreur:', error);
+      showToast('Erreur lors de la suppression', 'error');
+    }
+    
+    hideSyncIndicator();
+  }
+
+  // GESTION UTILISATEURS
+  window.changePassword = function(userType) {
+    const input = document.getElementById(userType + 'Password');
+    const newPassword = input.value.trim();
+    
+    if (!newPassword) {
+      showToast('Veuillez entrer un mot de passe', 'error');
+      return;
+    }
+    
+    if (newPassword.length < 6) {
+      showToast('Le mot de passe doit contenir au moins 6 caractères', 'error');
+      return;
+    }
+    
+    users[userType].password = newPassword;
+    localStorage.setItem('users', JSON.stringify(users));
+    input.value = '';
+    showToast(`Mot de passe ${userType} modifié avec succès`, 'success');
+  }
+
+  // AUTHENTIFICATION
+  window.openLoginModal = function() {
+    document.getElementById('loginModal').classList.remove('hidden');
+    document.getElementById('loginModal').classList.add('flex');
+  }
+
+  window.closeLoginModal = function() {
+    document.getElementById('loginModal').classList.add('hidden');
+    document.getElementById('loginModal').classList.remove('flex');
+    document.getElementById('loginForm').reset();
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    
+    const username = document.getElementById('loginUsername').value.toLowerCase().trim();
+    const password = document.getElementById('loginPassword').value;
+    
+    if (users[username] && users[username].password === password) {
+      currentUser = { username, ...users[username] };
+      localStorage.setItem('currentUser', JSON.stringify(currentUser));
+      updateUIAfterLogin();
+      closeLoginModal();
+      showToast(`Bienvenue ${users[username].name}!`, 'success');
+      
+      // Charger les non lus
+      updateNotificationBadge();
+    } else {
+      showToast('Identifiants incorrects', 'error');
+    }
+  });
+
+  function updateUIAfterLogin() {
+    if (!currentUser) return;
+    
+    document.getElementById('userMenuBtn').innerHTML = `
+      <i class="fas fa-user-check"></i>
+      <span class="hidden md:inline text-sm">${currentUser.name}</span>
+    `;
+    
+    // Afficher navigation selon rôle
+    if (currentUser.role === 'admin' || currentUser.role === 'gerant') {
+      document.getElementById('dashboardNavBtn').classList.remove('hidden');
+      document.getElementById('chambresNavBtn').classList.remove('hidden');
+      document.getElementById('platsNavBtn').classList.remove('hidden');
+      document.getElementById('biensNavBtn').classList.remove('hidden');
+    }
+    
+    if (currentUser.role === 'admin') {
+      document.getElementById('usersNavBtn').classList.remove('hidden');
+    }
+    
+    document.getElementById('logoutBtn').classList.remove('hidden');
+  }
+
+  window.logout = function() {
+    if (!confirm('Se déconnecter?')) return;
+    currentUser = null;
+    localStorage.removeItem('currentUser');
+    location.reload();
+  }
+
+  // NAVIGATION
+  window.showPage = function(pageName) {
+    document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+    document.getElementById(pageName + 'Page').classList.remove('hidden');
+    
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.remove('bg-white/30');
+    });
+    event?.target.closest('.nav-btn')?.classList.add('bg-white/30');
+    
+    // Rafraîchir stats dashboard
+    if (pageName === 'dashboard') {
+      updateDashboardStats();
+    }
+  }
+
+  // UTILITAIRES
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    const colors = {
+      success: 'bg-green-500',
+      error: 'bg-red-500',
+      info: 'bg-blue-500',
+      warning: 'bg-orange-500'
+    };
+    
+    const icons = {
+      success: 'fa-check-circle',
+      error: 'fa-exclamation-circle',
+      info: 'fa-info-circle',
+      warning: 'fa-exclamation-triangle'
+    };
+    
+    toast.className = `toast ${colors[type]} text-white px-6 py-4 rounded-xl shadow-lg flex items-center gap-3 max-w-md`;
+    toast.innerHTML = `
+      <i class="fas ${icons[type]} text-xl"></i>
+      <span class="flex-1">${message}</span>
+      <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">
+        <i class="fas fa-times"></i>
+      </button>
+    `;
+    
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 5000);
+  }
+
+  function playNotificationSound() {
+    const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZURE');
+    audio.play().catch(() => {});
+  }
+
+  function sendWhatsAppNotification(reservation) {
+    const chambre = chambres.find(c => c.id === reservation.chambreId);
+    const message = `🔔 NOUVELLE RÉSERVATION\n\n` +
+      `👤 Client: ${reservation.clientNom}\n` +
+      `📞 Tel: ${reservation.clientTel}\n` +
+      `🛏️ Chambre: ${chambre?.numero || 'N/A'}\n` +
+      `📅 Arrivée: ${reservation.dateArrivee}\n` +
+      `🌙 Nuits: ${reservation.nbNuits}\n` +
+      `💰 Montant: ${reservation.montant.toLocaleString()} FCFA\n` +
+      `💳 Ref: ${reservation.refPaiement}`;
+    
+    console.log('WhatsApp Notif:', message);
+    // Décommentez pour envoyer réellement:
+    // window.open(`https://wa.me/2290165669404?text=${encodeURIComponent(message)}`, '_blank');
+  }
+
+  function sendWhatsAppNotificationCommande(commande, plat) {
+    const message = `🔔 NOUVELLE COMMANDE\n\n` +
+      `👤 Client: ${commande.clientNom}\n` +
+      `📞 Tel: ${commande.clientTel}\n` +
+      `🍽️ Plat: ${plat.nom}\n` +
+      `📦 Quantité: ${commande.quantite}\n` +
+      `💰 Montant: ${commande.montant.toLocaleString()} FCFA`;
+    
+    console.log('WhatsApp Notif:', message);
+    // Décommentez pour envoyer réellement:
+    // window.open(`https://wa.me/2290165669404?text=${encodeURIComponent(message)}`, '_blank');
+  }
+
+  // Charger utilisateur au démarrage
+  const savedUser = localStorage.getItem('currentUser');
+  const savedUsers = localStorage.getItem('users');
+  
+  if (savedUsers) {
+    users = JSON.parse(savedUsers);
+  }
+  
+  if (savedUser) {
+    currentUser = JSON.parse(savedUser);
+    updateUIAfterLogin();
+  }
+
+  // Initialiser l'application
+  init();
+
+  // Exposer fonctions globales
+  window.showAddChambreForm = showAddChambreForm;
+  window.showAddPlatForm = showAddPlatForm;
+  window.showAddBienForm = showAddBienForm;
+
+</script>
+
+</body>
+</html>
